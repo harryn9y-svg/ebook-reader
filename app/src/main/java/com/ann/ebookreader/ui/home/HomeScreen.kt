@@ -106,13 +106,7 @@ fun HomeRoute(viewModel: HomeViewModel, uiState: HomeUiState) {
         onMore = { held = it },
     )
     val menu = MenuActions(viewModel::goTo, viewModel::showLibrary)
-    val chooseFolder = {
-        when {
-            access.seesAll -> viewModel.goTo(HomePlace.AddBooks(choosing = true))
-            access.mode == AccessMode.FOLDERS -> pickFolder(null)
-            else -> viewModel.goTo(HomePlace.Access)
-        }
-    }
+    val chooseFolder = { pickFolder(null) }
     val emptyActions = EmptyActions(chooseFolder, pickFiles)
     val reading = remember(uiState.books, uiState.progress, log.takenOff) {
         Shelf.reading(uiState.books, uiState.progress, log.takenOff(BookList.READING))
@@ -206,7 +200,7 @@ fun HomeRoute(viewModel: HomeViewModel, uiState: HomeUiState) {
                 choosing = place.choosing,
                 actions = ScanActions(
                     onAdd = viewModel::addFolder,
-                    onPickFolder = { if (access.mode == AccessMode.FOLDERS) pickFolder(it) else viewModel.goTo(HomePlace.Access) },
+                    onPickFolder = pickFolder,
                     onDrop = viewModel::dropFolder,
                     onUndoDrop = viewModel::undoDrop,
                     onScanAgain = viewModel::scanAgain,

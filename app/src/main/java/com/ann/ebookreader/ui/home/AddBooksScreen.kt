@@ -62,7 +62,7 @@ fun AddBooksScreen(uiState: HomeUiState, choosing: Boolean, actions: ScanActions
     val roots = remember { PhoneFiles.roots(context) }
     val access = uiState.access
     var showChooser by rememberSaveable { mutableStateOf(choosing) }
-    val onAddFolder = { if (access.seesAll) showChooser = true else actions.onPickFolder(null) }
+    val onAddFolder = { actions.onPickFolder(null) }
     Surface(Modifier.fillMaxSize()) {
         Column {
             BlockHeader(stringResource(R.string.import_books), onBack)
@@ -70,8 +70,6 @@ fun AddBooksScreen(uiState: HomeUiState, choosing: Boolean, actions: ScanActions
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = SIDE).navigationBarsPadding().padding(top = 8.dp, bottom = 24.dp),
             ) {
-                access.mode?.let { AccessRow(it, isIdle, actions.onAccess) }
-                if (access.mode == AccessMode.FOLDERS && access.isAllAllowed) StillAllowed { PhoneFiles.openSettings(context) }
                 SectionTitle(stringResource(R.string.scanned_folders))
                 if (uiState.folders.isEmpty()) {
                     Text(

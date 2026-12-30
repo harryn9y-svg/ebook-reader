@@ -39,7 +39,7 @@ class BookWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val NEW_DAY = "com.ann.ebookreader.NEW_DAY"
+        private const val NEW_DAY = "com.harryn9y.ebookreader.NEW_DAY"
 
         fun newDay(context: Context): PendingIntent = PendingIntent.getBroadcast(
             context, 0, Intent(context, BookWidget::class.java).setAction(NEW_DAY), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

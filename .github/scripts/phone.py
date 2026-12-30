@@ -1,7 +1,7 @@
 """Touches the emulator and looks at its screen, for the checks beside this file."""
 import re, subprocess, sys, time, xml.etree.ElementTree as ET
 
-PKG = "com.ann.ebookreader"
+PKG = "com.harryn9y.ebookreader"
 out = sys.argv[1]
 report = []
 failed = []
