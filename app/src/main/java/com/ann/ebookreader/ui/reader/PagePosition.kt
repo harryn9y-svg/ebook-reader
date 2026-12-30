@@ -3,11 +3,13 @@ package com.ann.ebookreader.ui.reader
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import com.ann.ebookreader.pages.Sheets
 
 /** A place among pages of fixed shape: [index] counts from 0, [offset] is the part of that page above the screen. */
@@ -115,6 +117,10 @@ class TurnedPages(val pager: PagerState, val sheets: Sheets, start: Int) : PageP
             pager.animateScrollToPage(target, animationSpec = tween(minOf(millis, RUSH), easing = LinearOutSlowInEasing))
             return
         }
+        // The first step makes the pager prepare one more page, which can cost a frame: before the paper moves, nobody sees that.
+        pager.scrollBy(if (forward) 1f else -1f)
+        withFrameNanos { }
+        withFrameNanos { }
         pager.animateScrollToPage(target, animationSpec = tween(millis, easing = FLIP_EASING))
     }
 }
