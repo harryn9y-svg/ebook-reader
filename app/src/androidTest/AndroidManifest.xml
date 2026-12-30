@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Lets the emulator check hear the app speak: the emulator has no voices of its own. -->
+        <service
+            android:name="com.ann.ebookreader.fake.FakeVoices"
+            android:exported="true"
+            android:label="Giọng đọc thử">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

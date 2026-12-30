@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as the cloud part of data_extraction_rules.xml, for Android 11 and older. -->
+<full-backup-content>
+    <include domain="file" path="bookmarks.tsv" />
+    <include domain="file" path="highlights.tsv" />
+    <include domain="file" path="reading.tsv" />
+    <include domain="file" path="names.tsv" />
+    <include domain="file" path="collections" />
+    <include domain="file" path="books.removed" />
+    <include domain="sharedpref" path="reader.xml" />
+    <include domain="sharedpref" path="settings.xml" />
+    <include domain="sharedpref" path="settings-books.xml" />
+    <include domain="sharedpref" path="library.xml" />
+</full-backup-content>

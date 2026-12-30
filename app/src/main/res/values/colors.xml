@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FF24443A</color>
+    <!-- Shown for the moment before the first screen is drawn. -->
+    <color name="paper">#FFFFFFFF</color>
+    <!-- The widget is drawn by the launcher. The same colors as in Accents.kt. -->
+    <color name="widget_on_block">#FFFAF6EC</color>
+    <color name="widget_on_block_muted">#FFCFDCD2</color>
+    <color name="widget_button">#FF35574B</color>
+    <color name="widget_line">#FF4D6B60</color>
+    <color name="widget_gold">#FFF2C14E</color>
+    <color name="widget_on_gold">#FF3A2A00</color>
+    <color name="widget_paper">#FFFAF6EC</color>
+    <color name="widget_ink">#FF1B1B1B</color>
+    <color name="widget_track">#FFDCD8C8</color>
+    <color name="widget_main">#FF24443A</color>
+</resources>

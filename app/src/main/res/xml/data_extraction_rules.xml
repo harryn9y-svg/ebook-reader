@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Only what the reader made. Over 25 MB Android backs up nothing at all, so no books and no fonts go to the cloud.
+    The books stay behind on a move to another phone too: most are only links to files that the app may not read there,
+    and nothing would clear away those whose folder is missing. A scan finds them again with their places and highlights.
+    What "access" and "picked_files" hold is worth nothing after the app was installed anew.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="bookmarks.tsv" />
+        <include domain="file" path="highlights.tsv" />
+        <include domain="file" path="reading.tsv" />
+        <include domain="file" path="names.tsv" />
+        <include domain="file" path="collections" />
+        <include domain="file" path="books.removed" />
+        <include domain="sharedpref" path="reader.xml" />
+        <include domain="sharedpref" path="settings.xml" />
+        <include domain="sharedpref" path="settings-books.xml" />
+        <include domain="sharedpref" path="library.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="bookmarks.tsv" />
+        <include domain="file" path="highlights.tsv" />
+        <include domain="file" path="reading.tsv" />
+        <include domain="file" path="names.tsv" />
+        <include domain="file" path="collections" />
+        <include domain="file" path="books.removed" />
+        <include domain="file" path="fonts" />
+        <include domain="sharedpref" path="reader.xml" />
+        <include domain="sharedpref" path="settings.xml" />
+        <include domain="sharedpref" path="settings-books.xml" />
+        <include domain="sharedpref" path="library.xml" />
+    </device-transfer>
+</data-extraction-rules>

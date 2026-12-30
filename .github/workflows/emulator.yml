@@ -1,0 +1,103 @@
+name: Emulator check
+
+# Opens one file of every format and scrolls a long book on a real Android 16 emulator.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  # The run takes most of an hour. A build that comes meanwhile waits, or no run would ever reach its end.
+  cancel-in-progress: false
+
+# Takes most of an hour, so it only runs when asked for: for pull requests with [may-ao] or [may-yeu] in their text, or by hand.
+jobs:
+  emulator:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.body, '[may-ao]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Allow hardware acceleration
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Build
+        run: ./gradlew assembleBeta assembleDebugAndroidTest assembleDebug -PtestAbi=x86_64 -x lintVitalBeta && ./gradlew --stop
+
+      - name: Start Android 16
+        run: bash .github/scripts/start_emulator.sh
+
+      - name: Try the app
+        run: bash .github/scripts/emulator.sh
+
+      - name: Upload screenshots and measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-results
+          path: emulator-results/
+          retention-days: 14
+
+  # A weak old phone: Android 10 as it was sold, with 2 GB of memory. Runs for pull requests with [may-yeu] in their text.
+  weak:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.body, '[may-yeu]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Allow hardware acceleration
+        run: sudo chmod 666 /dev/kvm
+
+      - name: Build
+        run: ./gradlew assembleBeta -PtestAbi=x86_64 -x lintVitalBeta && ./gradlew --stop
+
+      - name: Start Android 10 with 2 GB
+        env:
+          EMULATOR_API: 29
+          EMULATOR_RAM: 2048
+        run: bash .github/scripts/start_emulator.sh
+
+      - name: Try the app
+        run: |
+          adb install -r -g app/build/outputs/apk/beta/app-beta.apk
+          adb shell mkdir -p /sdcard/Download
+          adb push app/src/samples/assets/samples /sdcard/Download/Sach > /dev/null
+          python3 .github/scripts/try_weak.py emulator-results
+
+      - name: Upload screenshots and measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-results-may-yeu
+          path: emulator-results/
+          retention-days: 14
