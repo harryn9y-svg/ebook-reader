@@ -12,8 +12,8 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Moves from the first frame on and comes to rest softly. */
-val FLIP_EASING = CubicBezierEasing(0.35f, 0.1f, 0.4f, 1f)
+/** Moves smoothly from the first frame and settles gently like paper. */
+val FLIP_EASING = CubicBezierEasing(0.25f, 0.25f, 0.25f, 1f)
 
 /**
  * A leaf of paper on its way over, seen from above and bound at its left side: a single page at the edge of the screen,
@@ -145,7 +145,7 @@ class PageCurl(private val width: Float, private val height: Float, turned: Floa
         const val LEAN = 0.047f
         const val QUARTER = PI.toFloat() / 2
         const val FINE = 14
-        const val ROWS = 8
+        const val ROWS = 4
 
         /** How much larger paper is that is as high above the ground as the leaf is wide. */
         const val NEARER = 0.3f

@@ -180,25 +180,41 @@ class PageTurner(private val reader: TextReader, private val scope: CoroutineSco
             val clearing = launch { clear(below) }
             // No page there: the paper falls back out of the hand.
             launch { if (below.await() == false) end.complete(Release(false, 0f)) }
-            val catchUp = launch {
-                // The finger moved on while the picture was taken.
-                animate(0f, 1f, animationSpec = tween(CATCH_UP)) { part, _ -> show(pull * part) }
-                following = true
-                show(pull)
+            val catchUp = if (held) {
+                launch {
+                    // The finger moved on while the picture was taken.
+                    if (pull > 0f) animate(0f, 1f, animationSpec = tween(CATCH_UP, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) { part, _ -> show(pull * part) }
+                    following = true
+                    show(pull)
+                }
+            } else {
+                null
             }
             val release = end.await()
-            catchUp.cancelAndJoin()
+            catchUp?.cancelAndJoin()
             following = false
-            val spring = spring<Float>(stiffness = FlipSpring.stiffness(time), visibilityThreshold = 0.002f)
+            val stiffness = FlipSpring.stiffness(time)
+            val omega = kotlin.math.sqrt(stiffness)
+            val spring = spring<Float>(stiffness = stiffness, visibilityThreshold = 0.002f)
             if (release.goesOn) {
-                if (goOn(below) { animate(part, 1f, release.pace.coerceIn(0f, FASTEST), spring) { value, _ -> show(value) } }) {
+                // On a quick flick where paper hasn't moved yet, let WebView finish preparing the next page before curling so the motion never stutters mid-flight.
+                if (part <= 0.02f) {
+                    if (withTimeoutOrNull(PATIENCE) { below.await() } == false) {
+                        drop()
+                        turnWaiting()
+                        return@launch
+                    }
+                }
+                val maxPace = (omega * (1f - part)).coerceAtMost(FASTEST)
+                if (goOn(below) { animate(part, 1f, release.pace.coerceIn(0f, maxPace), spring) { value, _ -> show(value) } }) {
                     clearing.join()
                     land()
                 }
             } else {
                 val there = below.await() != false
                 returning = there
-                reach(0f) { animate(part, 0f, release.pace.coerceIn(-FASTEST, 0f), spring) { value, _ -> show(value) } }
+                val maxBack = (omega * part).coerceAtMost(FASTEST)
+                reach(0f) { animate(part, 0f, release.pace.coerceIn(-maxBack, 0f), spring) { value, _ -> show(value) } }
                 returning = false
                 if (there) ask("Reader.unturn")
             }
@@ -287,10 +303,10 @@ class PageTurner(private val reader: TextReader, private val scope: CoroutineSco
         left = null
         covered = true
         scope.launch {
-            // Until then a frame may still be drawn with it.
-            withFrameNanos { }
+            // One frame removes the layer from screen; a second lets the GPU finish before recycling.
             withFrameNanos { }
             covered = false
+            withFrameNanos { }
             page.image.asAndroidBitmap().recycle()
             page.other?.image?.asAndroidBitmap()?.recycle()
         }
@@ -312,7 +328,6 @@ class PageTurner(private val reader: TextReader, private val scope: CoroutineSco
         if (covered) {
             // Or the paper that was still moving would be in the picture.
             withFrameNanos { }
-            withFrameNanos { }
         }
         val page = picture(forward) ?: return false
         blank = 1f
@@ -324,8 +339,7 @@ class PageTurner(private val reader: TextReader, private val scope: CoroutineSco
 
     /** Turns the page below the picture. False when there is none to turn to, null when that takes too long to know. */
     private suspend fun changeBelow(forward: Boolean, byHand: Boolean): Boolean? {
-        // The picture has to be on screen before anything below it changes.
-        withFrameNanos { }
+        // One frame puts the picture on screen before anything below it changes.
         withFrameNanos { }
         owed = null
         val moved = ask("Reader.flip", "$forward, $byHand")
@@ -363,7 +377,6 @@ class PageTurner(private val reader: TextReader, private val scope: CoroutineSco
                             }
                         })
                     }
-                    withFrameNanos { }
                 }
             }
         }
@@ -408,15 +421,15 @@ class PageTurner(private val reader: TextReader, private val scope: CoroutineSco
     private class Release(val goesOn: Boolean, val pace: Float)
 
     private companion object {
-        const val CATCH_UP = 90
+        const val CATCH_UP = 60
         const val RUSH = 160
-        const val CLEARING = 100
+        const val CLEARING = 80
 
         /** Taps ahead of the paper. Whoever is further ahead gets there at once. */
         const val MOST_WAITING = 3
 
-        /** Longer than a page in the same chapter takes, and too short to feel like waiting. */
-        const val PATIENCE = 200L
+        /** Longer than a page or chapter turn usually takes, prioritizing a stutter-free curl over starting early. */
+        const val PATIENCE = 350L
 
         /** Widths per second. */
         const val FASTEST = 6f

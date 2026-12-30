@@ -25,11 +25,11 @@ class Printed(
     /** Changes the colors of the picture. */
     val filter: ColorFilter? = null,
 ) {
-    /** Kept, so that every frame can use it again. */
-    val paint by lazy { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
+    /** Built once when the picture is ready, not on the first frame of the curl. */
+    val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG).apply {
         shader = ImageShader(image)
         colorFilter = filter?.asAndroidColorFilter()
-    } }
+    }
 }
 
 /** One side of the leaf. [veil] hides what is printed there: 1 for blank paper. The [shade] at the spine stays, or it would flash up when the leaf lies down. */

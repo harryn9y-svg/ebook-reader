@@ -60,4 +60,28 @@ class TapGridTest {
         assertEquals(hold, hold.inDirection(true))
         assertEquals(hold, ReaderSettings().with(ReaderSettings(holds = hold).toMap()).holds)
     }
+
+    @Test
+    fun menuCanLiveInHoldsOnly() {
+        val holdWithMenu = TapGrid.HOLD_DEFAULT.with(4, TapAction.MENU)
+        assertTrue(holdWithMenu.hasMenu)
+        val tapsNoMenu = (0 until 9).fold(TapGrid.DEFAULT) { grid, cell ->
+            assertTrue(grid.keepsMenu(cell, TapAction.NEXT_PAGE, otherHasMenu = holdWithMenu.hasMenu))
+            grid.with(cell, TapAction.NEXT_PAGE, requireMenu = !holdWithMenu.hasMenu)
+        }
+        assertFalse(tapsNoMenu.hasMenu)
+        // Once taps has no menu, the last menu in holds cannot be removed.
+        assertFalse(holdWithMenu.keepsMenu(4, TapAction.NOTHING, otherHasMenu = tapsNoMenu.hasMenu))
+        assertTrue(holdWithMenu.keepsMenu(4, TapAction.MENU, otherHasMenu = tapsNoMenu.hasMenu))
+        // Survives serialization and restore when holds has MENU.
+        val saved = ReaderSettings(taps = tapsNoMenu, holds = holdWithMenu).toMap()
+        val restored = ReaderSettings().with(saved)
+        assertEquals(tapsNoMenu, restored.taps)
+        assertEquals(holdWithMenu, restored.holds)
+        // If holds also loses MENU in a corrupted map, taps gets MENU back at centre.
+        val corrupted = saved + ("holds" to TapGrid.HOLD_DEFAULT.toString())
+        val recovered = ReaderSettings().with(corrupted)
+        assertTrue(recovered.taps.hasMenu)
+        assertEquals(TapAction.MENU, recovered.taps.at(0.5f, 0.5f))
+    }
 }

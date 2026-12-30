@@ -267,7 +267,11 @@ data class ReaderSettings(
             ratio = PageRatio.entries.find { it.name == map["ratio"] } ?: ratio,
             crop = flag("crop", crop),
             rightToLeft = flag("rightToLeft", rightToLeft),
-            taps = map["taps"]?.let { TapGrid.parse(it) } ?: taps,
+            taps = run {
+                val parsedHolds = map["holds"]?.let { TapGrid.parse(it, needsMenu = false) } ?: holds
+                val parsedTaps = map["taps"]?.let { TapGrid.parse(it, needsMenu = true, requireMenu = !parsedHolds.hasMenu) } ?: taps
+                if (!parsedHolds.hasMenu && !parsedTaps.hasMenu) parsedTaps.with(TapGrid.CENTRE, TapAction.MENU, requireMenu = true) else parsedTaps
+            },
             holds = map["holds"]?.let { TapGrid.parse(it, needsMenu = false) } ?: holds,
             swipe = flag("swipe", swipe),
             fullScreen = flag("fullScreen", fullScreen),
