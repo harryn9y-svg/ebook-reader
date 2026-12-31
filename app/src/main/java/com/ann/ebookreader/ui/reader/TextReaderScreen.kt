@@ -44,6 +44,7 @@ import com.ann.ebookreader.reader.PageTurner
 import com.ann.ebookreader.reader.Removals
 import com.ann.ebookreader.reader.TextReader
 import com.ann.ebookreader.settings.ReaderSettings
+import com.ann.ebookreader.ui.common.IconAction
 import com.ann.ebookreader.ui.settings.BookSettingsActions
 import com.ann.ebookreader.ui.settings.TextSettingsSheet
 import com.ann.ebookreader.ui.settings.fontOptions
@@ -135,7 +136,10 @@ fun TextReaderRoute(
         if (showWarm) CloseByTouch { showWarm = false }
         if ((state.barsVisible && !showGoTo) || state.failed) {
             ReaderTopBar(state.title, onBack, Modifier.align(Alignment.TopCenter)) {
-                if (!state.failed && !state.loading) BookmarkAction(state.isMarked, reader::toggleBookmark)
+                if (!state.failed && !state.loading) {
+                    BookmarkAction(state.isMarked, reader::toggleBookmark)
+                    IconAction(R.drawable.ic_settings, R.string.settings) { showSettings = true }
+                }
             }
         }
         if (showGoTo) PreviewLabel(previewed, Modifier.align(Alignment.TopCenter))
@@ -173,32 +177,38 @@ fun TextReaderRoute(
                     ),
                 )
                 chosen != null -> HighlightBar(chosen.color, onColor = { reader.recolor(chosen, it) }, onRemove = { reader.removeHighlight(chosen) })
-                showBar -> ReaderMenu(
-                    title = state.contents.titleAt(state.rightPage ?: state.page) ?: state.title,
-                    place = stringResource(R.string.place, state.page, state.pageCount),
-                    previous = MenuArrow(R.string.tap_previous_chapter) { reader.goToChapter(false) },
-                    next = MenuArrow(R.string.tap_next_chapter) { reader.goToChapter(true) },
-                    isWide = edges.isWide,
-                    progress = if (state.pageCount > 1) (state.page - 1f) / (state.pageCount - 1) else null,
-                    items = buildList {
-                        if (state.contents.entries.isNotEmpty()) add(MenuItem(R.drawable.ic_toc, R.string.toc) { shownContents = ContentsTab.TOC })
-                        add(MenuItem(R.drawable.ic_search, R.string.find) { shownContents = ContentsTab.FIND })
-                        add(MenuItem(R.drawable.ic_go_to, R.string.go_to_page) {
-                            previewed = state.page
-                            showGoTo = true
-                        })
-                        add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })
-                        add(MenuItem(R.drawable.ic_listen, R.string.speak, onClick = reader::toggleSpeaking))
-                        add(autoItem(pace.isSeconds, reader::startAuto))
-                        add(warmItem(settings, actions) {
-                            reader.hideBars()
-                            showWarm = true
-                        })
-                        add(nightItem(settings, actions))
-                        add(fullScreenItem(settings, actions))
-                        add(MenuItem(R.drawable.ic_settings, R.string.settings) { showSettings = true })
-                    },
-                )
+                showBar -> {
+                    val hasToc = state.contents.entries.isNotEmpty()
+                    ReaderMenu(
+                        title = state.contents.titleAt(state.rightPage ?: state.page) ?: state.title,
+                        place = stringResource(R.string.place, state.page, state.pageCount),
+                        previous = MenuArrow(R.string.tap_previous_chapter) { reader.goToChapter(false) },
+                        next = MenuArrow(R.string.tap_next_chapter) { reader.goToChapter(true) },
+                        isWide = edges.isWide,
+                        progress = if (state.pageCount > 1) (state.page - 1f) / (state.pageCount - 1) else null,
+                        pageSlider = if (state.pageCount > 1) PageSlider(state.page, state.pageCount, onGo = reader::goToPage) else null,
+                        items = buildList {
+                            if (hasToc) add(MenuItem(R.drawable.ic_toc, R.string.toc) { shownContents = ContentsTab.TOC })
+                            else add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })
+                            add(MenuItem(R.drawable.ic_search, R.string.find) { shownContents = ContentsTab.FIND })
+                            add(MenuItem(R.drawable.ic_listen, R.string.speak, onClick = reader::toggleSpeaking))
+                            add(nightItem(settings, actions))
+                        },
+                        moreItems = buildList {
+                            add(warmItem(settings, actions) {
+                                reader.hideBars()
+                                showWarm = true
+                            })
+                            add(autoItem(pace.isSeconds, reader::startAuto))
+                            add(fullScreenItem(settings, actions))
+                            add(MenuItem(R.drawable.ic_go_to, R.string.go_to_page) {
+                                previewed = state.page
+                                showGoTo = true
+                            })
+                            if (hasToc) add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })
+                        },
+                    )
+                }
                 auto.isPaused -> AutoBar(pace, auto.isIdle, actions.onAutoPace, auto::resume, auto::stop)
             }
         }

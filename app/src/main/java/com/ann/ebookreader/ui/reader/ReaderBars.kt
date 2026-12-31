@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -56,13 +58,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ann.ebookreader.R
 import com.ann.ebookreader.reader.SleepTime
-import com.ann.ebookreader.settings.AppLook
 import com.ann.ebookreader.settings.ReaderSettings
 import com.ann.ebookreader.ui.common.BottomPanel
 import com.ann.ebookreader.ui.common.IconAction
 import com.ann.ebookreader.ui.common.NumberList
 import com.ann.ebookreader.ui.settings.rateName
-import com.ann.ebookreader.ui.theme.accents
 import com.ann.ebookreader.ui.theme.forms
 import java.util.Locale
 
@@ -83,16 +83,33 @@ fun Modifier.bottomBarPadding() = windowInsetsPadding(hardware.only(WindowInsets
 @Composable
 fun Modifier.sidePadding() = windowInsetsPadding(hardware.only(WindowInsetsSides.Horizontal))
 
-/** Room for one action at the right, as wide as the way back at the left so the title stays centred. */
+/** Soft paper-matched surface for reader overlays so panels blend with the open book's page. */
+@Composable
+fun paperPanelColor(): Color {
+    val scheme = MaterialTheme.colorScheme
+    val shift = if (scheme.background.luminance() < 0.25f) 0.08f else 0.045f
+    return lerp(scheme.background, scheme.onBackground, shift)
+}
+
+/** Seamless paper-blended top bar with Back at the left, title in the middle, and quick actions at the right. */
 @Composable
 fun ReaderTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: (@Composable RowScope.() -> Unit)? = null) {
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Row(Modifier.bottomLine().topBarPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val scheme = MaterialTheme.colorScheme
+    val hairline = scheme.onBackground.copy(alpha = 0.10f)
+    Surface(modifier.fillMaxWidth(), color = scheme.background, contentColor = scheme.onBackground) {
+        Row(
+            Modifier
+                .drawBehind { drawRect(hairline, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }
+                .topBarPadding()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconAction(R.drawable.ic_back, R.string.back, onBack)
             Text(
                 text = title,
-                modifier = Modifier.weight(1f).padding(end = if (actions == null) 48.dp else 0.dp),
-                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.onBackground.copy(alpha = 0.78f),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -100,15 +117,6 @@ fun ReaderTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifie
             actions?.invoke(this)
         }
     }
-}
-
-/** Between the bar and the page. The soft look needs none. */
-@Composable
-private fun Modifier.bottomLine(): Modifier {
-    val colors = accents
-    if (colors.look == AppLook.SOFT) return this
-    val line = forms.line
-    return drawBehind { drawRect(colors.line, Offset(0f, size.height - line.toPx()), Size(size.width, line.toPx())) }
 }
 
 /** Filled when the page on screen has a bookmark. */
@@ -135,8 +143,10 @@ class SleepState(val time: SleepTime?, val secondsLeft: Int, val isOver: Boolean
 @Composable
 fun ListenBar(preparing: Boolean, paused: Boolean, rate: Int, sleep: SleepState, actions: ListenActions, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val panel = paperPanelColor()
+    val ink = scheme.onBackground
     var choosing by remember { mutableStateOf(false) }
-    BottomPanel(modifier) {
+    BottomPanel(modifier, color = panel, contentColor = ink) {
         Column(Modifier.bottomBarPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
             if (choosing) {
                 SleepTimes(sleep.time) {
@@ -148,7 +158,7 @@ fun ListenBar(preparing: Boolean, paused: Boolean, rate: Int, sleep: SleepState,
                     text = stringResource(R.string.sleep_over),
                     modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
+                    color = ink.copy(alpha = 0.72f),
                 )
             }
             ListenButtons(preparing, paused, rate, sleep, actions, onTimer = { choosing = !choosing })
@@ -159,6 +169,7 @@ fun ListenBar(preparing: Boolean, paused: Boolean, rate: Int, sleep: SleepState,
 @Composable
 private fun ListenButtons(preparing: Boolean, paused: Boolean, rate: Int, sleep: SleepState, actions: ListenActions, onTimer: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val ink = scheme.onBackground
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -168,14 +179,16 @@ private fun ListenButtons(preparing: Boolean, paused: Boolean, rate: Int, sleep:
         var choosingRate by remember { mutableStateOf(false) }
         Box(
             Modifier
-                .height(48.dp)
-                .widthIn(min = 48.dp)
+                .heightIn(min = 44.dp)
+                .widthIn(min = 52.dp)
                 .clip(CircleShape)
+                .background(scheme.background)
                 .clickable(role = Role.DropdownList) { choosingRate = true }
+                .padding(horizontal = 10.dp)
                 .semantics { contentDescription = rateLabel },
             contentAlignment = Alignment.Center,
         ) {
-            Text(rateName(rate), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(rateName(rate), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
             if (choosingRate) {
                 NumberList(rate, ReaderSettings.RATE, ::rateName, onDismiss = { choosingRate = false }) {
                     choosingRate = false
@@ -184,7 +197,7 @@ private fun ListenButtons(preparing: Boolean, paused: Boolean, rate: Int, sleep:
             }
         }
         IconAction(R.drawable.ic_sentence_before, R.string.sentence_before, { actions.onSkip(-1) }, enabled = !preparing)
-        Box(Modifier.size(56.dp).background(scheme.primary, forms.dot), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(56.dp).background(scheme.primary, CircleShape), contentAlignment = Alignment.Center) {
             when {
                 preparing -> CircularProgressIndicator(Modifier.size(22.dp), color = scheme.onPrimary, strokeWidth = 1.5.dp)
                 paused -> IconAction(R.drawable.ic_play, R.string.resume, actions.onResume, Modifier.size(56.dp), tint = scheme.onPrimary)
@@ -204,9 +217,16 @@ private fun TimerButton(sleep: SleepState, onClick: () -> Unit) {
         IconAction(R.drawable.ic_timer, R.string.sleep_timer, onClick)
         return
     }
+    val scheme = MaterialTheme.colorScheme
     val label = stringResource(R.string.change_sleep_timer)
     Box(
-        Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(CircleShape).clickable(onClickLabel = label, onClick = onClick),
+        Modifier
+            .heightIn(min = 44.dp)
+            .widthIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(scheme.primary.copy(alpha = 0.16f))
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -214,6 +234,7 @@ private fun TimerButton(sleep: SleepState, onClick: () -> Unit) {
             else String.format(Locale.ROOT, "%d:%02d", sleep.secondsLeft / 60, sleep.secondsLeft % 60),
             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.SemiBold,
+            color = scheme.primary,
             maxLines = 1,
         )
     }

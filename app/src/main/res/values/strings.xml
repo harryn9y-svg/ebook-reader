@@ -407,4 +407,7 @@
     <string name="widget_open_library">Mở thư viện</string>
     <string name="shortcut_read">Đọc: %1$s</string>
     <string name="shortcut_listen">Nghe tiếp</string>
+    <string name="more">Thêm</string>
+    <string name="less">Thu gọn</string>
+    <string name="settings_preview">Đôi càng tôi mẫm bóng. Những cái vuốt ở chân, ở khoeo cứ cứng dần và nhọn hoắt.</string>
 </resources>

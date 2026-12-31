@@ -109,12 +109,16 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 
 /** A bar at the bottom while a book is open. [content] keeps out of the edges of the screen itself. */
 @Composable
-fun BottomPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+fun BottomPanel(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    content: @Composable () -> Unit,
+) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = scheme.surfaceContainer,
-        contentColor = scheme.onSurface,
+        color = color,
+        contentColor = contentColor,
         shape = forms.sheet,
         shadowElevation = if (forms.cut > 0.dp) 0.dp else 8.dp,
     ) { Box(Modifier.sheetEdge().padding(top = forms.cut), propagateMinConstraints = true) { content() } }
@@ -136,6 +140,21 @@ fun ScreenHeader(title: String, onBack: () -> Unit, actions: @Composable RowScop
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** A grouped surface card for related settings rows, respecting the active look's shape and outline. */
+@Composable
+fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = forms.card,
+        color = scheme.surfaceContainer,
+        contentColor = scheme.onSurface,
+        border = outline ?: BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), content = content)
+    }
+}
 
 /** Words to choose or to tap, in the main color when chosen. */
 @Composable
@@ -384,7 +403,56 @@ private val LIST_HEIGHT = 228.dp
 /** What Material leaves above and below the entries of a menu. */
 private val LIST_PADDING = 8.dp
 
-/** A hairline with a dot; Material's own slider is too heavy here. A vertical drag still scrolls the screen. */
+/** A direct slider row with a tappable value badge that also opens [NumberList] for exact selection. */
+@Composable
+fun SliderRow(
+    @StringRes label: Int,
+    value: Int,
+    scale: Scale,
+    shown: (Int) -> String = Int::toString,
+    onChange: (Int) -> Unit,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    val name = stringResource(label)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Box {
+                Row(
+                    Modifier
+                        .clip(forms.chip)
+                        .clickable(onClickLabel = stringResource(R.string.choose_number), role = Role.DropdownList) { isOpen = true }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = shown(value),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_expand),
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (isOpen) {
+                    NumberList(value, scale, shown, onDismiss = { isOpen = false }) {
+                        isOpen = false
+                        onChange(it)
+                    }
+                }
+            }
+        }
+        LineSlider(name, value, scale, onChange = onChange)
+    }
+}
+
+/** A clean slider with an active track and a thumb; a vertical drag still scrolls the screen. */
 @Composable
 fun LineSlider(
     name: String,
@@ -393,15 +461,17 @@ fun LineSlider(
     modifier: Modifier = Modifier,
     /** Starts at the right, for books read that way. */
     fromRight: Boolean = false,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    track: Color = MaterialTheme.colorScheme.outlineVariant,
+    ring: Color = MaterialTheme.colorScheme.surfaceContainer,
     onChange: (Int) -> Unit,
 ) {
-    val ink = MaterialTheme.colorScheme.onSurface
     val now by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(40.dp)
             .semantics {
                 contentDescription = name
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), scale.range.first.toFloat()..scale.range.last.toFloat())
@@ -434,14 +504,19 @@ fun LineSlider(
             },
     ) {
         val radius = DOT.toPx()
+        val stroke = 4.dp.toPx()
         val along = scale.along(value)
         val x = radius + (if (fromRight) 1 - along else along) * (size.width - 2 * radius)
-        drawLine(ink, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx(), StrokeCap.Round)
-        drawCircle(ink, radius, Offset(x, center.y))
+        drawLine(track, Offset(radius, center.y), Offset(size.width - radius, center.y), stroke, StrokeCap.Round)
+        val activeStart = if (fromRight) x else radius
+        val activeEnd = if (fromRight) size.width - radius else x
+        drawLine(accent, Offset(activeStart, center.y), Offset(activeEnd, center.y), stroke, StrokeCap.Round)
+        drawCircle(ring, radius + 2.dp.toPx(), Offset(x, center.y))
+        drawCircle(accent, radius, Offset(x, center.y))
     }
 }
 
-private val DOT = 9.dp
+private val DOT = 8.dp
 
 @Composable
 fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {

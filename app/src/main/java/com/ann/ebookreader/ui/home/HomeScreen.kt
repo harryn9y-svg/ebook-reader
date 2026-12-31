@@ -192,7 +192,7 @@ fun HomeRoute(viewModel: HomeViewModel, uiState: HomeUiState) {
                     onTaps = { viewModel.goTo(HomePlace.Taps) },
                     onBack = viewModel::goBack,
                 ) {
-                    SectionTitle(stringResource(R.string.section_data), Modifier.padding(top = 14.dp))
+                    SectionTitle(stringResource(R.string.section_data), Modifier.padding(bottom = 4.dp))
                     LinkRow(stringResource(R.string.backup)) { viewModel.goTo(HomePlace.Backup) }
                 }
             }

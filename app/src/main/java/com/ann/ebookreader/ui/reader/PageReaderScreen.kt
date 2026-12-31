@@ -38,6 +38,7 @@ import com.ann.ebookreader.reader.PageJump
 import com.ann.ebookreader.reader.Removals
 import com.ann.ebookreader.settings.ReaderSettings
 import com.ann.ebookreader.settings.TapAction
+import com.ann.ebookreader.ui.common.IconAction
 import com.ann.ebookreader.ui.settings.BookSettingsActions
 import com.ann.ebookreader.ui.settings.PageSettingsSheet
 import kotlinx.coroutines.flow.first
@@ -174,7 +175,10 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
         if (showWarm) CloseByTouch { showWarm = false }
         if ((barsVisible && !showGoTo) || failed) {
             ReaderTopBar(state.title, onBack, Modifier.align(Alignment.TopCenter)) {
-                if (isOpen) BookmarkAction(state.bookmarks.any { it.page in pages }, onClick = { toggleBookmark(reader, state, position) })
+                if (isOpen) {
+                    BookmarkAction(state.bookmarks.any { it.page in pages }, onClick = { toggleBookmark(reader, state, position) })
+                    IconAction(R.drawable.ic_settings, R.string.settings) { showSettings = true }
+                }
             }
         }
         Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -205,6 +209,8 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
                 val back = MenuArrow(R.string.tap_previous_page, enabled = pages.first > 1) { step(false) }
                 val on = MenuArrow(R.string.tap_next_page, enabled = pages.last < pageCount || (paged && next != null)) { step(true) }
                 val fromRight = paged && settings.rightToLeft
+                val hasToc = state.contents.entries.isNotEmpty()
+                val hasSearch = state.search != null
                 ReaderMenu(
                     title = if (pages.first < pages.last) stringResource(R.string.place_two, pages.first, pages.last, pageCount)
                     else stringResource(R.string.place, page.coerceIn(1, pageCount), pageCount),
@@ -213,33 +219,40 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
                     next = if (fromRight) back else on,
                     isWide = edges.isWide,
                     progress = if (pageCount > 1) (page.coerceIn(1, pageCount) - 1f) / (pageCount - 1) else null,
+                    pageSlider = if (pageCount > 1) PageSlider(page.coerceIn(1, pageCount), pageCount, fromRight = fromRight, onGo = jump) else null,
                     items = buildList {
-                        if (state.contents.entries.isNotEmpty()) add(MenuItem(R.drawable.ic_toc, R.string.toc) { shownContents = ContentsTab.TOC })
-                        if (state.search != null) add(MenuItem(R.drawable.ic_search, R.string.find) { shownContents = ContentsTab.FIND })
+                        if (hasToc) add(MenuItem(R.drawable.ic_toc, R.string.toc) { shownContents = ContentsTab.TOC })
+                        else add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })
+                        if (hasSearch) add(MenuItem(R.drawable.ic_search, R.string.find) { shownContents = ContentsTab.FIND })
+                        else if (paged) {
+                            add(MenuItem(R.drawable.ic_right_to_left, R.string.right_to_left, isOn = settings.rightToLeft) {
+                                actions.onChange(settings.copy(rightToLeft = !settings.rightToLeft))
+                            })
+                        }
+                        add(nightItem(settings, actions))
+                    },
+                    moreItems = buildList {
+                        add(warmItem(settings, actions) {
+                            barsVisible = false
+                            showWarm = true
+                        })
+                        add(autoItem(paged) {
+                            barsVisible = false
+                            auto.start()
+                        })
+                        add(fullScreenItem(settings, actions))
                         add(MenuItem(R.drawable.ic_go_to, R.string.go_to_page) {
                             val now = position.page.coerceIn(1, pageCount)
                             reading = Visit(now, position.place)
                             barsVisible = false
                             showGoTo = true
                         })
-                        add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })
-                        add(autoItem(paged) {
-                            barsVisible = false
-                            auto.start()
-                        })
-                        // Pages below each other have no direction.
-                        if (paged) {
+                        if (hasToc) add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })
+                        if (hasSearch && paged) {
                             add(MenuItem(R.drawable.ic_right_to_left, R.string.right_to_left, isOn = settings.rightToLeft) {
                                 actions.onChange(settings.copy(rightToLeft = !settings.rightToLeft))
                             })
                         }
-                        add(warmItem(settings, actions) {
-                            barsVisible = false
-                            showWarm = true
-                        })
-                        add(nightItem(settings, actions))
-                        add(fullScreenItem(settings, actions))
-                        add(MenuItem(R.drawable.ic_settings, R.string.settings) { showSettings = true })
                     },
                 )
             }

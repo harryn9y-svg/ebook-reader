@@ -36,9 +36,9 @@ import com.ann.ebookreader.settings.PageRatio
 import com.ann.ebookreader.settings.ReaderSettings
 import com.ann.ebookreader.settings.TextAlign
 import com.ann.ebookreader.ui.common.IconAction
-import com.ann.ebookreader.ui.common.NumberRow
 import com.ann.ebookreader.ui.common.OptionRow
 import com.ann.ebookreader.ui.common.ROW_HEIGHT
+import com.ann.ebookreader.ui.common.SliderRow
 import com.ann.ebookreader.ui.theme.accents
 import com.ann.ebookreader.ui.theme.forms
 
@@ -88,12 +88,12 @@ private val PageColors.label: Int
 
 @Composable
 fun LetterRows(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) {
-    NumberRow(R.string.font_size, settings.fontSize, ReaderSettings.FONT_SIZE) { onChange(settings.copy(fontSize = it)) }
-    NumberRow(R.string.weight, settings.weight, ReaderSettings.WEIGHT) { onChange(settings.copy(weight = it)) }
-    NumberRow(R.string.letter_gap, settings.letterGap, ReaderSettings.GAP, ::percent) {
+    SliderRow(R.string.font_size, settings.fontSize, ReaderSettings.FONT_SIZE) { onChange(settings.copy(fontSize = it)) }
+    SliderRow(R.string.weight, settings.weight, ReaderSettings.WEIGHT) { onChange(settings.copy(weight = it)) }
+    SliderRow(R.string.letter_gap, settings.letterGap, ReaderSettings.GAP, ::percent) {
         onChange(settings.copy(letterGap = it))
     }
-    NumberRow(R.string.word_gap, settings.wordGap, ReaderSettings.GAP, ::percent) {
+    SliderRow(R.string.word_gap, settings.wordGap, ReaderSettings.GAP, ::percent) {
         onChange(settings.copy(wordGap = it))
     }
 }
@@ -116,13 +116,13 @@ fun ParagraphRows(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) 
             )
         }
     }
-    NumberRow(R.string.line_height, settings.lineHeight, ReaderSettings.LINE_HEIGHT, { decimal(it / 10) }) {
+    SliderRow(R.string.line_height, settings.lineHeight, ReaderSettings.LINE_HEIGHT, { decimal(it / 10) }) {
         onChange(settings.copy(lineHeight = it))
     }
-    NumberRow(R.string.paragraph_gap, settings.paragraphGap, ReaderSettings.PARAGRAPH_GAP, { if (it < 0) asBook else percent(it) }) {
+    SliderRow(R.string.paragraph_gap, settings.paragraphGap, ReaderSettings.PARAGRAPH_GAP, { if (it < 0) asBook else percent(it) }) {
         onChange(settings.copy(paragraphGap = it))
     }
-    NumberRow(R.string.indent, settings.indent, ReaderSettings.INDENT, ::decimal) {
+    SliderRow(R.string.indent, settings.indent, ReaderSettings.INDENT, ::decimal) {
         onChange(settings.copy(indent = it))
     }
 }
@@ -141,9 +141,9 @@ private val ALIGNMENTS = listOf(
 @Composable
 fun MarginRows(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) {
     val scale = ReaderSettings.MARGIN
-    NumberRow(R.string.margin_sides, settings.marginSides, scale) { onChange(settings.copy(marginSides = it)) }
-    NumberRow(R.string.margin_top, settings.marginTop, scale) { onChange(settings.copy(marginTop = it)) }
-    NumberRow(R.string.margin_bottom, settings.marginBottom, scale) { onChange(settings.copy(marginBottom = it)) }
+    SliderRow(R.string.margin_sides, settings.marginSides, scale) { onChange(settings.copy(marginSides = it)) }
+    SliderRow(R.string.margin_top, settings.marginTop, scale) { onChange(settings.copy(marginTop = it)) }
+    SliderRow(R.string.margin_bottom, settings.marginBottom, scale) { onChange(settings.copy(marginBottom = it)) }
 }
 
 @Composable
@@ -171,7 +171,7 @@ fun ComicModeRows(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) 
     ModeRow(settings.pagedComic) { onChange(settings.copy(pagedComic = it)) }
     if (settings.pagedComic) {
         val original = stringResource(R.string.ratio_original)
-        NumberRow(R.string.page_ratio, settings.ratio.ordinal, PageRatio.SCALE, { ratioName(PageRatio.entries[it], original) }) {
+        SliderRow(R.string.page_ratio, settings.ratio.ordinal, PageRatio.SCALE, { ratioName(PageRatio.entries[it], original) }) {
             onChange(settings.copy(ratio = PageRatio.entries[it]))
         }
         FlipRow(settings.flipComic) { onChange(settings.copy(flipComic = it)) }
@@ -182,7 +182,7 @@ fun ComicModeRows(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) 
             selected = settings.rightToLeft,
         ) { onChange(settings.copy(rightToLeft = it)) }
     } else {
-        NumberRow(R.string.page_gap, settings.pageGap, ReaderSettings.PAGE_GAP) { onChange(settings.copy(pageGap = it)) }
+        SliderRow(R.string.page_gap, settings.pageGap, ReaderSettings.PAGE_GAP) { onChange(settings.copy(pageGap = it)) }
         CropRow(settings, onChange)
     }
 }
