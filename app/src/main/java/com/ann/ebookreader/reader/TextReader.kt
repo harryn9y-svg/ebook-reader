@@ -449,6 +449,9 @@ class TextReader(
     /** [right] is the progress at the right one of two pages, below 0 when there is none. */
     fun onPlace(place: String, progress: Float, right: Float) {
         if (previewing) return
+        // Never let an unloaded initial report (e = -1 at progress 0) wipe out an existing saved reading position.
+        val existing = places[book.id]
+        if (progress <= 0f && existing.text != null && (existing.progress ?: 0f) > 0f && "\"e\":-1" in place) return
         val page = pages.pageAt(progress)
         // The end of the book cannot reach the top of the screen.
         val rightPage = if (right < 0) null else pages.pageAt(right)

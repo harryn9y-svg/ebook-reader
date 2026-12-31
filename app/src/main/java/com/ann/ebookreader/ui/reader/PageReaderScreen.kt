@@ -64,7 +64,7 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
     var showWarm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val paged = settings.pagedComic
-    val edges = pageEdges(settings.fullScreen, bare = settings.fullScreen && reader.isComic)
+    val edges = pageEdges(settings.fullScreen, bare = settings.fullScreen && reader.isComic, fontSize = settings.fontSize)
     val hasBars = barsVisible || showGoTo || shownContents != null || showSettings || state.failed || state.lock != null
     SystemBars(hidden = settings.fullScreen && !hasBars)
     val pageWidth = with(LocalDensity.current) { edges.width.toPx() }
@@ -169,7 +169,7 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
         }
         // Not beside the page that offers the next volume, and not where the pages bring their own.
         if (isOpen && edges.hasLines && !turnWhole(position, settings, edges) && !(position is TurnedPages && position.pager.currentPage >= sheets.size)) {
-            PageLines(edges, pageLabels(state, pages, settings.rightToLeft))
+            PageLines(edges, pageLabels(state, pages, settings.rightToLeft, settings.fullScreen))
         }
         if (showWarm) CloseByTouch { showWarm = false }
         if ((barsVisible && !showGoTo) || failed) {

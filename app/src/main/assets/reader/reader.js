@@ -430,7 +430,7 @@ const Reader = (() => {
     // Neighbours load after the jump, off screen.
     near.disconnect();
     chapters.forEach((x) => near.observe(x.el));
-    report();
+    if (chapters[c] && chapters[c].content) report();
     return true;
   }
 
@@ -452,10 +452,12 @@ const Reader = (() => {
   let lastPlace = null;
   let drifts = false;
   function report() {
+    clearTimeout(reportTimer);
     reportTimer = 0;
+    if (restoring || !chapters.length) return;
     const p = place();
     const ch = chapters[p.c];
-    if (!ch) return;
+    if (!ch || !ch.content) return;
     lastPlace = p;
     const at = reached(p);
     call('onPlace', JSON.stringify(p), at[0], at.length > 1 ? at[1] : -1);
@@ -486,7 +488,7 @@ const Reader = (() => {
     return !!last.content && (end <= (paged ? cut + 2 : innerHeight + 4) || (spread && right.shown && end - right.by <= right.cut + 2));
   }
 
-  addEventListener('scroll', () => { if (!reportTimer) reportTimer = setTimeout(report, drifts ? 2000 : 250); }, { passive: true });
+  addEventListener('scroll', () => { if (!restoring && !reportTimer) reportTimer = setTimeout(report, drifts ? 2000 : 250); }, { passive: true });
   /** The app scrolls the page by itself, without a stop: measuring the place is work and need not be done all the time. */
   function drifting(on) {
     if (drifts === on) return;
@@ -1319,23 +1321,28 @@ const Reader = (() => {
   // ---- Start --------------------------------------------------------------------------------
 
   async function open(book) {
-    if (book.settings) { await loadFont(book.settings); applyStyles(book.settings); }
-    starts = book.starts || {};
-    marks = book.highlights || [];
-    chapters = book.chapters.map((c, i) => {
-      const el = document.createElement('section');
-      el.index = i;
-      return { path: c.p, size: Math.max(c.s, 1), el, content: null, loading: null, height: 0 };
-    });
-    const start = book.place || { c: 0, e: -1, f: 0 };
-    // The first chapter shown calibrates the estimates of all others.
-    const first = chapters[Math.min(start.c, chapters.length - 1)];
-    main.append(...chapters.map((c) => c.el));
-    await load(first.el.index);
-    for (const c of chapters) if (!c.content) c.el.style.height = Math.max(200, Math.round(c.size * pxPerByte)) + 'px';
-    await go(start);
-    chapters.forEach((c) => far.observe(c.el));
-    call('onReady');
+    restoring = true;
+    try {
+      if (book.settings) { await loadFont(book.settings); applyStyles(book.settings); }
+      starts = book.starts || {};
+      marks = book.highlights || [];
+      chapters = book.chapters.map((c, i) => {
+        const el = document.createElement('section');
+        el.index = i;
+        return { path: c.p, size: Math.max(c.s, 1), el, content: null, loading: null, height: 0 };
+      });
+      const start = book.place || { c: 0, e: -1, f: 0 };
+      // The first chapter shown calibrates the estimates of all others.
+      const first = chapters[Math.min(start.c, chapters.length - 1)];
+      main.append(...chapters.map((c) => c.el));
+      await load(first.el.index);
+      for (const c of chapters) if (!c.content) c.el.style.height = Math.max(200, Math.round(c.size * pxPerByte)) + 'px';
+      await go(start);
+      chapters.forEach((c) => far.observe(c.el));
+      call('onReady');
+    } finally {
+      restoring = false;
+    }
   }
 
   history.scrollRestoration = 'manual';
