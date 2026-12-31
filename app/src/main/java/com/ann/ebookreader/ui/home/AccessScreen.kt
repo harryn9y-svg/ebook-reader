@@ -1,9 +1,5 @@
 package com.ann.ebookreader.ui.home
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,26 +19,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ann.ebookreader.R
 import com.ann.ebookreader.ui.common.BlockHeader
 import com.ann.ebookreader.ui.common.MainButton
@@ -50,35 +39,13 @@ import com.ann.ebookreader.ui.common.SIDE
 import com.ann.ebookreader.ui.theme.accents
 import com.ann.ebookreader.ui.theme.forms
 
-/** The reader decides how much of the phone the app may see. [mode] is chosen at first. */
+/** Explains folder access and lets the reader pick folders or single files. */
 @Composable
 fun AccessScreen(mode: AccessMode, onPickFolder: () -> Unit, onAll: () -> Unit, onPickFiles: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    var chosen by rememberSaveable { mutableStateOf(mode) }
-    var isWaiting by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) onAll() }
-    // Back from Android's settings. When nothing was allowed there, the choice is still open.
-    LifecycleResumeEffect(Unit) {
-        if (isWaiting) {
-            isWaiting = false
-            if (PhoneFiles.isAllowed(context)) onAll()
-        }
-        onPauseOrDispose {}
-    }
     AccessChoice(
-        chosen = chosen,
-        onChoose = { chosen = it },
-        onNext = {
-            when {
-                chosen == AccessMode.FOLDERS -> onPickFolder()
-                PhoneFiles.isAllowed(context) -> onAll()
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
-                    isWaiting = true
-                    PhoneFiles.openSettings(context)
-                }
-                else -> ask.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        },
+        chosen = AccessMode.FOLDERS,
+        onChoose = {},
+        onNext = onPickFolder,
         onPickFiles = onPickFiles,
         onBack = onBack,
     )

@@ -181,9 +181,14 @@ fun turnWhole(position: PagePosition, settings: ReaderSettings, edges: PageEdges
 
 /** The lines around [pages], which count from 1. */
 @Composable
-fun pageLabels(state: PageReaderState, pages: IntRange, rightToLeft: Boolean): PageLabels {
-    val title = state.contents.titleAt(pages.first) ?: state.title
+fun pageLabels(state: PageReaderState, pages: IntRange, rightToLeft: Boolean, fullScreen: Boolean = false): PageLabels {
+    val chapter = state.contents.titleAt(pages.first)
+    val title = chapter ?: state.title
     val numbers = pages.map { stringResource(R.string.page_of, it, state.ratios.size) }
+    if (numbers.size == 1 && fullScreen) {
+        val chapterOnly = chapter?.takeIf { it != state.title }.orEmpty()
+        return PageLabels(listOf(state.title, chapterOnly), numbers, splitTitles = true)
+    }
     // The title is over the page that is read first.
     val titles = if (numbers.size > 1) listOf(title, "") else listOf(title)
     return if (rightToLeft) PageLabels(titles.reversed(), numbers.reversed()) else PageLabels(titles, numbers)
@@ -298,7 +303,7 @@ private fun Turned(
             val pages = sheets[sheet].toList().let { if (settings.rightToLeft) it.reversed() else it }
             val sizes = pages.map { settings.ratio.size(room.width / pages.size, room.height, state.ratios[it]) }
             val shown = remember(sheet, pages) { mutableStateListOf<Picture?>().apply { pages.forEach { _ -> add(null) } } }
-            val labels = if (edges?.hasLines == true) pageLabels(state, sheets[sheet].let { it.first + 1..it.last + 1 }, settings.rightToLeft) else null
+            val labels = if (edges?.hasLines == true) pageLabels(state, sheets[sheet].let { it.first + 1..it.last + 1 }, settings.rightToLeft, settings.fullScreen) else null
             val lines = if (edges == null || flip == 0) emptyList() else printedLines(edges, labels)
             LaunchedEffect(sheet, sizes, room, shown, lines) {
                 snapshotFlow { shown.toList() }.collect { pictures ->

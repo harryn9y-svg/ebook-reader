@@ -116,12 +116,14 @@ fun TapsScreen(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit, onB
         }
     }
     chosen?.let { cell ->
+        val other = if (holding) settings.taps else settings.holds
         ActionSheet(
             cell = cell,
             taps = grid,
+            otherHasMenu = other.hasMenu,
             holding = holding,
             onPick = {
-                val new = grid.with(cell, it)
+                val new = grid.with(cell, it, requireMenu = !other.hasMenu)
                 onChange(if (holding) settings.copy(holds = new) else settings.copy(taps = new))
                 chosen = null
             },
@@ -180,7 +182,7 @@ private fun Cells(taps: TapGrid, colored: (TapAction) -> Boolean, chosen: Int?, 
 }
 
 @Composable
-private fun ActionSheet(cell: Int, taps: TapGrid, holding: Boolean, onPick: (TapAction) -> Unit, onDismiss: () -> Unit) {
+private fun ActionSheet(cell: Int, taps: TapGrid, otherHasMenu: Boolean, holding: Boolean, onPick: (TapAction) -> Unit, onDismiss: () -> Unit) {
     var needsMenu by remember(cell) { mutableStateOf(false) }
     Sheet(onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = SIDE)) {
@@ -195,7 +197,7 @@ private fun ActionSheet(cell: Int, taps: TapGrid, holding: Boolean, onPick: (Tap
                 val selected = action == taps.cells[cell]
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp).selectable(selected, role = Role.RadioButton) {
-                        if (taps.keepsMenu(cell, action)) onPick(action) else needsMenu = true
+                        if (taps.keepsMenu(cell, action, otherHasMenu)) onPick(action) else needsMenu = true
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

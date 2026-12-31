@@ -75,7 +75,7 @@ fun TextReaderRoute(
     val paper = MaterialTheme.colorScheme.background
     val window = LocalActivity.current?.window
     val scope = rememberCoroutineScope()
-    val edges = pageEdges(settings.fullScreen)
+    val edges = pageEdges(settings.fullScreen, fontSize = settings.fontSize)
     val hasBars = state.barsVisible || showGoTo || shownContents != null || showSettings || state.failed
     val pace = settings.autoPace(text = true)
     AutoTurns(auto, pace) { !reader.state.value.atEnd.also { if (!it) reader.turn(true) } }
@@ -119,6 +119,9 @@ fun TextReaderRoute(
                 // Pages follow the amount of text, so both may lie in the same one.
                 val right = state.rightPage?.takeIf { it != state.page }
                 PageLabels(listOf(state.title, chapter), listOf(number, right?.let { stringResource(R.string.page_of, it, state.pageCount) }.orEmpty()))
+            } else if (settings.fullScreen) {
+                val chapterOnly = state.contents.titleAt(state.page)?.takeIf { it != state.title }.orEmpty()
+                PageLabels(listOf(state.title, chapterOnly), listOf(number), splitTitles = true)
             } else {
                 PageLabels(listOf(chapter), listOf(number))
             }

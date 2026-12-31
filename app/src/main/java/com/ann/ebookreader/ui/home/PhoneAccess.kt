@@ -40,14 +40,12 @@ class PhoneAccess(private val context: Context) : ChosenFolders {
     @Volatile
     private var granted: Granted? = null
 
-    /** Null until the reader has chosen. Whoever allowed everything to an earlier version chose that. */
+    /** Always SAF folder mode for Play Store compliance. */
     var mode: AccessMode?
-        get() = prefs.getString(MODE, null).let { name -> AccessMode.entries.firstOrNull { it.name == name } }
-            ?: AccessMode.ALL.takeIf { PhoneFiles.isAllowed(context) }
+        get() = AccessMode.FOLDERS
         set(value) = prefs.edit { putString(MODE, value?.name) }
 
-    override fun isNeeded(file: File) =
-        file.path.startsWith(SHARED) && (mode != AccessMode.ALL || !PhoneFiles.isAllowed(context))
+    override fun isNeeded(file: File) = file.path.startsWith(SHARED)
 
     override fun covers(file: File) = documentOf(file) != null
 

@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ann.ebookreader"
+        applicationId = "com.harryn9y.ebookreader"
         minSdk = 26
         targetSdk = 37
         versionCode = appVersionCode

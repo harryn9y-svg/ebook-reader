@@ -18,7 +18,7 @@ enum class Door {
     ADD;
 
     // The phone keeps these: a new name breaks what is on its home screen until the app runs again.
-    private val action get() = "com.ann.ebookreader.$name"
+    private val action get() = "com.harryn9y.ebookreader.$name"
 
     /** The [book] is a part of the address, or Android would take the intents of two books for the same one. */
     fun intent(context: Context, book: String? = null): Intent = Intent(context, MainActivity::class.java)

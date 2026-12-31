@@ -382,7 +382,7 @@ class HomeViewModel(application: Application, private val saved: SavedStateHandl
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 access.refresh()
-                val now = AccessState(access.mode, PhoneFiles.isAllowed(getApplication()), _uiState.value.folders.filterTo(HashSet(), Phone::isClosed))
+                val now = AccessState(AccessMode.FOLDERS, isAllAllowed = false, _uiState.value.folders.filterTo(HashSet(), Phone::isClosed))
                 _uiState.update { it.copy(access = now) }
             }
         }
