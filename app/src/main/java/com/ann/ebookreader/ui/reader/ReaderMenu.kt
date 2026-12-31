@@ -193,12 +193,12 @@ private fun Place(title: String, place: String?, previous: MenuArrow, next: Menu
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            place?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1) }
+            place?.let { Text(it, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, color = muted, maxLines = 1) }
         }
         IconAction(R.drawable.ic_next, next.label, next.onClick, enabled = next.enabled)
     }

@@ -2,23 +2,19 @@ package com.ann.ebookreader.ui.reader
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -27,11 +23,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +41,6 @@ import com.ann.ebookreader.settings.AutoPace
 import com.ann.ebookreader.ui.common.BottomPanel
 import com.ann.ebookreader.ui.common.IconAction
 import com.ann.ebookreader.ui.theme.forms
-import com.ann.ebookreader.ui.theme.outline
 import kotlinx.coroutines.delay
 
 /** The button in the menu, named after the way the pages are shown. */
@@ -53,47 +50,66 @@ fun autoItem(paged: Boolean, onStart: () -> Unit) = MenuItem(R.drawable.ic_auto,
 @Composable
 fun AutoBar(pace: AutoPace, isIdle: Boolean, onPace: (faster: Boolean) -> Unit, onResume: () -> Unit, onStop: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    BottomPanel(modifier) {
-        Column(Modifier.bottomBarPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    val panel = paperPanelColor()
+    val ink = scheme.onBackground
+    val muted = ink.copy(alpha = 0.68f)
+    BottomPanel(modifier, color = panel, contentColor = ink) {
+        Column(Modifier.bottomBarPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
             if (isIdle) {
                 Text(
                     text = stringResource(R.string.auto_idle),
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
+                    color = muted,
                 )
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .clip(forms.button)
+                        .background(scheme.background)
+                        .padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconAction(R.drawable.ic_minus, R.string.slower, { onPace(false) }, enabled = pace.step(false) != pace)
                     Column(
-                        Modifier.widthIn(min = 72.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                        Modifier.widthIn(min = 60.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
                             text = if (pace.isSeconds) stringResource(R.string.seconds, pace.value) else pace.value.toString(),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
+                            color = ink,
                             maxLines = 1,
                         )
                         Text(
                             text = stringResource(if (pace.isSeconds) R.string.each_page else R.string.speed),
                             style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
+                            color = muted,
                             maxLines = 1,
                         )
                     }
                     IconAction(R.drawable.ic_add, R.string.faster, { onPace(true) }, enabled = pace.step(true) != pace)
                 }
-                Button(
-                    onClick = onResume,
-                    modifier = Modifier.heightIn(min = 52.dp),
-                    shape = forms.button,
-                    border = outline,
-                    contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(forms.button)
+                        .background(scheme.primary)
+                        .clickable(role = Role.Button, onClick = onResume)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(painterResource(R.drawable.ic_play), contentDescription = null, Modifier.size(20.dp))
-                    Text(stringResource(R.string.auto_resume), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Icon(painterResource(R.drawable.ic_play), contentDescription = null, Modifier.size(16.dp), tint = scheme.onPrimary)
+                    Text(
+                        text = stringResource(R.string.auto_resume),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onPrimary,
+                        maxLines = 1,
+                    )
                 }
                 IconAction(R.drawable.ic_close, if (pace.isSeconds) R.string.auto_turn_off else R.string.auto_scroll_off, onStop)
             }

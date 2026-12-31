@@ -103,7 +103,7 @@ fun pageEdges(fullScreen: Boolean, bare: Boolean = false, fontSize: Int = 12): P
     val insets = WindowInsets.systemBarsIgnoringVisibility.union(cutout)
     val direction = LocalLayoutDirection.current
     val screen = LocalWindowInfo.current.containerSize
-    val labelSp = (fontSize - 3).coerceIn(10, 22)
+    val labelSp = (fontSize - 8).coerceIn(10, 12)
     val lineHeight = (labelSp + 8).coerceAtLeast(20).dp
     return with(LocalDensity.current) {
         val isWide = screen.width > screen.height
