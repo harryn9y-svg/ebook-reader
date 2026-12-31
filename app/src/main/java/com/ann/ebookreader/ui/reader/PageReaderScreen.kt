@@ -177,7 +177,7 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
             ReaderTopBar(state.title, onBack, Modifier.align(Alignment.TopCenter)) {
                 if (isOpen) {
                     BookmarkAction(state.bookmarks.any { it.page in pages }, onClick = { toggleBookmark(reader, state, position) })
-                    IconAction(R.drawable.ic_settings, R.string.settings) { showSettings = true }
+                    IconAction(R.drawable.ic_settings, R.string.settings, onClick = { showSettings = true })
                 }
             }
         }
@@ -219,7 +219,7 @@ fun PageReaderRoute(reader: PageReader, settings: ReaderSettings, actions: BookS
                     next = if (fromRight) back else on,
                     isWide = edges.isWide,
                     progress = if (pageCount > 1) (page.coerceIn(1, pageCount) - 1f) / (pageCount - 1) else null,
-                    pageSlider = if (pageCount > 1) PageSlider(page.coerceIn(1, pageCount), pageCount, fromRight = fromRight, onGo = jump) else null,
+                    pageSlider = if (pageCount > 1) PageSlider(page.coerceIn(1, pageCount), pageCount, fromRight = fromRight, onGo = { jump(it) }) else null,
                     items = buildList {
                         if (hasToc) add(MenuItem(R.drawable.ic_toc, R.string.toc) { shownContents = ContentsTab.TOC })
                         else add(MenuItem(R.drawable.ic_bookmark, R.string.bookmark_list) { shownContents = ContentsTab.BOOKMARKS })

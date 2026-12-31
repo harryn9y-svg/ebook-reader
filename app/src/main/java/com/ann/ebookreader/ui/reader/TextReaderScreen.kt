@@ -138,7 +138,7 @@ fun TextReaderRoute(
             ReaderTopBar(state.title, onBack, Modifier.align(Alignment.TopCenter)) {
                 if (!state.failed && !state.loading) {
                     BookmarkAction(state.isMarked, reader::toggleBookmark)
-                    IconAction(R.drawable.ic_settings, R.string.settings) { showSettings = true }
+                    IconAction(R.drawable.ic_settings, R.string.settings, onClick = { showSettings = true })
                 }
             }
         }
